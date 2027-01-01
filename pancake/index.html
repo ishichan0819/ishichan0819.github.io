@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffefd9">
 <title>ねこのパンケーキ屋さん | 技術の実験室</title>
-<meta name="description" content="左右に動くパンケーキをタップやスペースキーで落とそう。お皿の真ん中を狙って10枚積み上げる、スマホとPCのミニゲーム。">
+<meta name="description" content="左右に動くパンケーキをタップやスペースキーで落とそう。真顔のねこ店長と、ミスするまで何枚でも積めるエンドレスゲーム。">
 <style>
 :root{--ink:#552f26;--paper:#fffaf0;--red:#c23d31;--line:#6c392c;--gap:clamp(7px,1.45svh,15px)}
 *{box-sizing:border-box}
@@ -37,7 +37,7 @@ h1{margin:0;text-align:center;font-size:clamp(1.12rem,min(5.9vw,3.6svh),1.95rem)
 .scores div+div{border-left:2px dashed #ebc99f}
 .scores strong{display:block;font:bold clamp(1.25rem,3.1svh,1.65rem)/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui,sans-serif;letter-spacing:.01em;margin-top:2px;font-variant-numeric:tabular-nums}
 #score{color:var(--red)}
-#left small{font:700 .8rem system-ui}
+#count small{font:700 .8rem system-ui}
 .field{position:relative;display:block;width:100%;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 canvas{display:block;width:100%;height:auto;pointer-events:none}
 .readout{justify-content:center;text-align:center;padding:8px 6px;min-height:42px;font-size:clamp(.78rem,3.6vw,.99rem);line-height:1.5}
@@ -93,14 +93,14 @@ details p{background:var(--paper);border:1px solid #e3b884;border-radius:15px;ma
   </div>
   <section class="machine" aria-label="ゲーム">
     <div class="scores">
-      <div>のこり<strong id="left"><span>10</span><small> 枚</small></strong></div>
+      <div>積んだ数<strong id="count"><span>0</span><small> 枚</small></strong></div>
       <div>スコア<strong id="score">0</strong></div>
       <div>ベスト<strong id="best">0</strong></div>
     </div>
     <div class="field">
       <canvas width="1040" height="956" aria-label="動くパンケーキをお皿の中心に合わせよう。下のボタンでも落とせます。"></canvas>
     </div>
-    <div class="readout" role="status" aria-live="polite" aria-atomic="true">お皿のまんなかを狙って、10枚積もう！</div>
+    <div class="readout" role="status" aria-live="polite" aria-atomic="true">真ん中を狙おう。外したら閉店です。</div>
   </section>
   <button type="button" class="action">
     <svg id="drop" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v13m-6-6 6 6 6-6M4 21h16"/></svg>
@@ -109,7 +109,7 @@ details p{background:var(--paper);border:1px solid #e3b884;border-radius:15px;ma
   </button>
   <p class="note">画面をタップ・クリック、またはスペースキー</p>
   <details><summary>遊び方と得点</summary>
-    <p>左右に動くパンケーキをお皿の上で落とそう。真ん中なら <b>100点</b>、少しずれると <b>70点</b>、ぎりぎりなら <b>40点</b>。真ん中に連続で落とすと、2枚目から1枚につき <b>20点</b> のボーナス！<br>外しても続けられます。10枚落としたら完成です。ベストスコアはこのブラウザに保存されます。</p>
+    <p>真ん中の矢印を狙って、ミスするまで何枚でも積めます。真ん中なら <b>100点</b>、少しずれると <b>70点</b>、ぎりぎりなら <b>40点</b>。真ん中に連続で落とすと、2枚目から1枚につき <b>20点</b> のボーナス！<br>1枚でも外すと閉店。もう一度あそぶと、0枚から再開します。エンドレスのベストスコアはこのブラウザに保存されます。</p>
   </details>
 </main>
 <script>
@@ -122,13 +122,14 @@ const sound = document.querySelector('.sound');
 const message = document.querySelector('.readout');
 const scoreText = document.querySelector('#score');
 const bestText = document.querySelector('#best');
-const remaining = document.querySelector('#left span');
+const countText = document.querySelector('#count span');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const width = 520, height = 478, center = width / 2, startY = 105, plateY = 394;
-const total = 10, layer = 19;
+const layer = 19;
+const bestKey = 'pancake-endless-best';
 const ink = '#623729', cream = '#fff8e5';
 let best = 0, audioContext, soundOn = false;
-try { best = Number(localStorage.getItem('pancake-best')) || 0; } catch {}
+try { best = Number(localStorage.getItem(bestKey)) || 0; } catch {}
 bestText.textContent = best;
 
 function pop(frequency, duration) {
@@ -192,27 +193,85 @@ function lamp() {
   box(-30,92,60,7,4,'#ffce53',ink,2.5);
   line(-16,86,-11,82,'#fff5b3',4);
 }
-function background() {
-  const sky = g.createLinearGradient(0,0,0,345);
-  sky.addColorStop(0,'#92dbec');sky.addColorStop(1,'#fffcdd');
+// 窓の外。時間ではなく、積んだ枚数で風景が進む。
+function skyStage(n){
+  if(n<5)return 0;
+  if(n<10)return 1;
+  if(n<20)return 2;
+  return 3+Math.floor((n-20)/15)%3;
+}
+function stare(x,y,r,dx,dy=0){
+  oval(x,y,r,r,'#fffef7',ink,2.2);
+  oval(x+dx,y+dy,r*.31,r*.36,'#392827');
+}
+function flyingFish(clock){
+  const outline='#483849';
+  at(48,0,()=>{
+    shape('M-4 -8L31 -27Q37 -26 27 -8L17 0L29 13Q38 33 19 22L-6 9Z','#8a97c2',outline,3);
+    line(7,-2,22,-13,outline);line(7,3,22,14,outline);
+  },1,Math.sin(clock*3)*.15);
+  shape('M-6 -16L13 -35L28 -32L29 -14M-8 16L17 31L31 12','#899cc8',outline,3);
+  shape('M-59 2C-59 -34 -9 -28 52 -10L52 9C-14 36 -59 24 -59 2Z','#a6c3d7',outline,3.6);
+  shape('M-56 5Q-21 20 50 3L50 8Q-44 39 -56 5','#ffeac5');
+  shape('M-8 -15Q6 -6 28 -5M-6 -10Q4 -2 25 0M-4 -5Q4 2 21 5',null,'#7293b3',2.2);
+  stare(-40,-6,8,0,-1);
+  stare(-15,-6,8,0,-1);
+  line(-36,8,-19,8,outline,2.5);
+  at(8,-12,()=>{
+    shape('M0 0Q-20 -13 -13 -35Q-8 -43 0 -25Q9 -45 14 -30Q29 -36 24 -19Q20 -3 0 0','#fff9ee',outline,2.7);
+    shape('M1 -9L4 -18M7 -8L14 -16',null,'#dfbdaa',2.2);
+  },1,.34+Math.sin(clock*4)*.28);
+  oval(-31,-36,19,4,null,'#bc7b20',5);
+  oval(-31,-36,19,4,null,'#ffe767',2.8);
+}
+function planet(){
+  oval(0,0,54,10,null,'#ec9bbc',7,-.3);
+  oval(0,0,34,34,'#ffde8a',ink,3);
+  shape('M-22 -20Q-8 -35 9 -26',null,'#fff2bd',6);
+  stare(-12,-6,6,1);stare(10,-6,6,1);
+  line(-6,5,4,5,ink,2.5);
+  shape('M-52 16Q-40 34 52 -16',null,'#f9bad3',6);
+}
+function background(stage) {
+  const palette=[
+    ['#97dcf0','#fff8cd'],['#fb9f8e','#ffe4a1'],['#7267b3','#ffb59d'],
+    ['#26225d','#8874bb'],['#135377','#72d4ba'],['#863b78','#f3a7ae']
+  ];
+  const sky=g.createLinearGradient(0,0,0,height);
+  sky.addColorStop(0,palette[stage][0]);sky.addColorStop(1,palette[stage][1]);
   box(0,0,width,height,0,sky);
-  cloud(126,162,1.12);cloud(393,197,0.9);cloud(249,78,0.65);
-  shape('M0 245Q92 191 174 263Q263 199 336 263Q433 192 520 238V370H0','#98d1aa');
-  shape('M0 297Q67 241 151 299Q228 237 286 289Q408 211 520 285V370H0','#74b99a');
-  for (let i=0;i<24;i++) {
-    const x=i*23,y=304+10*Math.sin(i*1.3);
-    oval(x,y,33,30,i%3===1?'#bddb80':'#a0ce78');
-    oval(x-9,y-19,4,3,'#d6ea96');
-    oval(x+9,y-5,3,3,'#fff1ac');
+  if(stage<3){
+    cloud(126,162,1.12);cloud(393,197,0.9);cloud(249,78,0.65);
+    if(stage===1){
+      oval(316,254,45,45,'#fff2b6');
+      stare(303,238,7,0);stare(329,238,7,0);
+    }
+    shape('M0 245Q92 191 174 263Q263 199 336 263Q433 192 520 238V478H0',stage===0?'#98d1aa':'#998cb6');
+    shape('M0 297Q67 241 151 299Q228 237 286 289Q408 211 520 285V478H0',stage===0?'#74b99a':'#746b97');
+    box(0,305,520,178,0,stage===0?'#a0ce78':'#716795');
+    for (let i=0;i<24;i++){
+      const x=i*23,y=304+10*Math.sin(i*1.3);
+      const color=stage===0?(i%3===1?'#bddb80':'#a0ce78'):(i%3===1?'#867aa8':'#716795');
+      oval(x,y,33,30,color);
+      oval(x-9,y-19,4,3,'#fff1aa');
+      oval(x+9,y-5,3,3,'#fff1ac');
+    }
+    for(const x of [0,515]){
+      box(x-12,0,25,height,0,'#ecae71','#a36142',3);
+      box(x-6,0,6,height,0,'#ffda9e');
+    }
   }
-  for(const x of [0,515]){
-    box(x-12,0,25,330,0,'#ecae71','#a36142',3);
-    box(x-6,0,6,330,0,'#ffda9e');
+  if(stage>=2){
+    for(let i=1;i<=64;i++){
+      const x=(137*i+stage*73)%498+11,y=38+(i*i*47+i*103)%440;
+      if(i%5===0)star(x,y,6,'#ffecac');else oval(x,y,1.6,1.6,'#fff4e1');
+    }
   }
-  box(0,317,520,60,0,'#dea16a','#b66a42');
-  box(-4,315,528,11,3,'#ffdb9d','#b66a42',2.5);
+  if(stage>=3){
+    at(433,307,planet,1.16);
+    if(stage!==3)at(161,203,planet,.63,stage===4?Math.PI:.4);
+  }
   at(49,0,lamp);at(471,0,lamp);
-  // 縞模様のひさし
   for(let i=0;i<10;i++){
     at(52*i,0,()=>{
       shape('M0 -5H52V29C52 57 0 57 0 29Z','#a4745433');
@@ -221,30 +280,36 @@ function background() {
     });
   }
 }
-function chef(happy,blink) {
-  // 出窓のそばの料理長
+function chef(neck,blink,look){
+  // エプロンはカウンターに残し、顔だけが塔についてくる。
   shape('M-47 63Q-52 8 0 2Q52 8 47 63','#ec7156',ink,4);
   shape('M-33 40L-14 13H14L33 40V64H-33Z',cream,ink,3);
+  box(-23,-neck,46,neck+49,11,cream,ink,3.5);
+  for(let y=54;y<neck+30;y+=33){
+    at(0,y-neck,()=>shape('M-21 -8L-3 0L-21 6','#f6ac5a'));
+  }
+  g.save();g.translate(0,-neck);
   shape('M-53 -15L-50 -60Q-49 -71 -17 -44Q0 -47 17 -44Q49 -71 50 -60L53 -15Q65 36 0 36Q-65 36 -53 -15',cream,ink,4);
   shape('M-48 -57Q-45 -63 -19 -43Q-21 -24 -50 -21Z','#f6ac5a');
   shape('M-40 -49L-42 -35L-30 -42Z M40 -49L42 -35L30 -42Z','#f88f89');
   shape('M10 -43L16 -24L21 -45M24 -46L28 -32L33 -49','#ed9b50');
-  for (const x of [-23,23]) {
-    if (happy || blink) at(x,-5,()=>shape('M-6 3Q0 -7 6 3',null,ink,4));
-    else oval(x+2,-6,4.8,6.7,ink);
-    oval(x*1.43,7,9,5,'#ffbba3');
+  for(const x of [-21,21]){
+    if(blink)line(x-11,-5,x+11,-5,ink,3);
+    else stare(x,-6,12,look,-2);
+    oval(x*1.56,9,8,3.5,'#ffbba3');
   }
-  shape('M-4 0H4L0 4Z M0 4Q-4 13 -11 6M0 4Q4 13 11 6',null,ink,3);
+  shape('M-4 3H4L0 7Z',ink);
+  line(-8,14,8,14,ink,3);
   for (const s of [-1,1]) {
     line(44*s,1,61*s,-1,ink,2.4);line(44*s,8,60*s,13,ink,2.4);
   }
-  // コック帽
   at(-4,-52,()=>{
     shape('M-26 12L-28 -2C-54 -5 -43 -40 -21 -32C-18 -56 18 -55 21 -32C46 -39 49 -3 27 -2L26 12Z','#fffefa',ink,3.6);
     shape('M-26 1H26M-12 0L-15 -11M12 0L15 -11',null,'#c69873',2.4);
   },0.95,-0.14);
   shape('M0 40Q-30 20 -23 54Q-17 59 0 46Q24 62 24 46Q26 24 0 40','#ef6254',ink,3);
   oval(0,43,5,6,'#ffb452',ink,2);
+  g.restore();
 }
 function counter(){
   box(0,358,520,126,0,'#f2b674','#a5603e',3);
@@ -330,30 +395,44 @@ function buildLayer(fn) {
   g=layer.getContext('2d');g.scale(2,2);g.lineCap='round';g.lineJoin='round';
   fn();g=ctx;return layer;
 }
-const back = buildLayer(background);
+let lastStage=0;
+const back = buildLayer(()=>background(lastStage));
 const front = buildLayer(()=>{counter();at(461,337,honey,1.04,0.04)});
 ctx.scale(2,2);ctx.lineJoin='round';ctx.lineCap='round';
 
-// 移動中 → 落下中 → 判定 → 次の1枚（または完成）
+// 上から見える分だけ保持する。枚数とベストは描画範囲に依存しない。
+const visibleLayers = 8;
+const retainedLayers = visibleLayers + Math.ceil((height-plateY+40)/layer);
 const game = {};
 const particles = [];
+const remarks = new Map([
+  [3,'店長の首が伸びています。'],
+  [5,'夕方です。まだ朝食です。'],
+  [10,'お皿は下のほうにあります。'],
+  [15,'店長の足元は確認できません。'],
+  [20,'大気圏外も営業中です。'],
+  [35,'惑星がこちらを見ています。'],
+  [50,'ここまで来ると、魚も逆さです。']
+]);
 function say(text,kind='') { message.textContent=text;message.dataset.kind=kind; }
 function reset() {
-  Object.assign(game,{used:0,score:0,streak:0,stack:[],clock:0,quality:'',record:false});
+  Object.assign(game,{count:0,score:0,streak:0,stack:[],clock:0,record:false,hit:false});
   particles.length=0;
   action.classList.remove('finished');
   action.querySelector('span').textContent='落とす';
-  scoreText.textContent='0';remaining.textContent=total;
-  say('お皿のまんなかを狙って、10枚積もう！');
+  scoreText.textContent='0';countText.textContent='0';
+  say('真ん中を狙おう。外したら閉店です。');
   next();
 }
 function next() {
   game.phase='aim';
   game.time=0;
-  game.side=game.used%2 ? 1 : -1;
+  game.side=game.count%2 ? 1 : -1;
   game.x=center+game.side*164;
   game.y=startY;
-  game.target=plateY-layer*game.stack.length;
+  game.target=plateY-layer*Math.min(game.count,visibleLayers);
+  // 何枚積んでも周期がゼロにならないよう、徐々に上限速度に近づける。
+  game.period=(0.96+0.99*Math.exp(-game.count/14))*(motion.matches?1.25:1);
 }
 function drop() {
   if(game.phase==='done'){
@@ -361,7 +440,6 @@ function drop() {
     return;
   }
   if(game.phase!=='aim')return;
-  // 入力時点の表示位置で確定し、落下中の連打は無視する。
   game.phase='fall';game.time=0;
   game.distance=Math.abs(game.x-center);
   game.hit=game.distance<=76;
@@ -380,52 +458,51 @@ function sparkle(x,y,n){
   }
 }
 function land(){
-  const perfect=game.distance<=18;
-  const points=perfect ? 100 : game.distance<=45 ? 70 : game.hit ? 40 : 0;
-  game.streak=perfect?game.streak+1:0;
-  const earned=points+(game.streak>1?20:0);
-  game.score+=earned;
-  game.used++;
-  if(game.hit) {
-    game.stack.push(game.endX);
-    sparkle(game.endX,game.target-20,perfect?16:7);
+  if(!game.hit){
+    pop(185,0.16);
+    finish();
+    return;
   }
-  game.quality=perfect?'perfect':game.hit?'good':'miss';
-  game.label=perfect?(game.streak>1?game.streak+'連続！':'ぴったり！'):points===70?'いいね！':game.hit?'セーフ！':'おしい！';
-  game.award=earned;
-  remaining.textContent=total-game.used;
+  const perfect=game.distance<=18;
+  const points=perfect ? 100 : game.distance<=45 ? 70 : 40;
+  game.streak=perfect?game.streak+1:0;
+  game.award=points+(game.streak>1?20:0);
+  game.score+=game.award;
+  game.count++;
+  game.stack.push(game.endX);
+  if(game.stack.length>retainedLayers)game.stack.shift();
+  sparkle(game.endX,game.target-20,perfect?16:7);
+  game.label=perfect?(game.streak>1?game.streak+'連続！':'ぴったり！'):points===70?'いいね！':'セーフ！';
+  countText.textContent=game.count;
   scoreText.textContent=game.score;
-  say(game.label+(earned?'　+'+earned+'点':game.used===total?'':'　次はまんなかを狙おう'),game.quality);
-  pop(perfect?1070:game.hit?640:185,0.16);
+  // エンドレスでは終了前にページを閉じても記録が残るようにする。
+  if(game.score>best){
+    game.record=true;
+    best=game.score;bestText.textContent=best;
+    try{localStorage.setItem(bestKey,String(best))}catch{}
+  }
+  const comment=remarks.get(game.count)||(game.count%25===0?'まだ焼けます。':game.label);
+  say(comment+'　+'+game.award+'点',perfect?'perfect':'');
+  pop(perfect?1070:640,0.16);
   game.phase='settle';game.time=0;
 }
 function finish(){
   game.phase='done';game.time=0;
-  game.record=game.score>best;
-  if(game.record){
-    best=game.score;bestText.textContent=best;
-    try{localStorage.setItem('pancake-best',String(best))}catch{}
-  }
   action.classList.add('finished');
   action.querySelector('span').textContent='もう一度あそぶ';
-  const count=game.stack.length;
-  say((game.record?'ベスト更新！　':'')+count+'枚成功　合計 '+game.score+'点','end');
-  if(count) sparkle(center,game.target-45,34);
+  say(game.count?(game.record?'ベスト更新！　':'')+game.count+'枚　合計 '+game.score+'点':'まだ開店前だったようです。','end');
+  if(game.record)sparkle(center,game.target-45,24);
 }
 function update(dt){
   game.clock+=dt;
   game.time+=dt;
   if(game.phase==='aim'){
-    // 端ではゆっくり折り返し、後半は少しずつ速くする。
-    const period=(1.95-0.075*game.used)*(motion.matches?1.25:1);
-    game.x=center+game.side*164*Math.cos(Math.PI*game.time/period);
+    game.x=center+game.side*164*Math.cos(Math.PI*game.time/game.period);
   }else if(game.phase==='fall'){
     const t=Math.min(1,game.time/game.duration);
     game.y=startY+(game.endY-startY)*t*t;
     if(t===1)land();
-  }else if(game.phase==='settle'&&game.time>0.48){
-    if(game.used===total)finish();else next();
-  }
+  }else if(game.phase==='settle'&&game.time>0.44)next();
   for(let i=particles.length-1;i>=0;i--){
     const p=particles[i];
     p.age+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;
@@ -441,15 +518,38 @@ function label(text,x,y,size,color=ink){
 function draw(){
   const done=game.phase==='done',settling=game.phase==='settle';
   const clock=motion.matches?0:game.clock;
+  const stage=skyStage(game.count);
+  if(stage!==lastStage){
+    // 同じキャンバスを再利用し、背景が変わったときだけ描き直す。
+    g=back.getContext('2d');
+    background(stage);
+    g=ctx;
+    lastStage=stage;
+  }
   g.drawImage(back,0,0,width,height);
-  at(77,299+Math.sin(clock*2)*1.8,()=>chef((settling&&game.hit)||(done&&game.stack.length),clock%4.4>4.24));
-  g.drawImage(front,0,0,width,height);
+  const fishX=410+Math.sin(clock*.65)*35,fishY=184+Math.sin(clock*1.7)*9;
+  at(fishX,fishY,()=>flyingFish(clock),.82,stage===5?Math.PI:Math.sin(clock)*.06);
+  const progress=settling&&!motion.matches?Math.min(1,game.time/.32):1;
+  const levels=game.count-1+progress*progress*(3-2*progress);
+  // 画面上部に照準用の空間を確保し、着地に合わせて塔を下に送る。
+  const camera=Math.max(0,levels-visibleLayers)*layer;
+  const tableY=Math.min(230,camera);
+  const neck=tableY+Math.min(52,levels*7);
+  const look=motion.matches?0:game.phase==='aim'?(game.x-center)/42:0;
+  if(tableY<height-315){
+    box(0,317+tableY,520,60,0,'#dea16a','#b66a42');
+    box(-4,315+tableY,528,11,3,'#ffdb9d','#b66a42',2.5);
+  }
+  at(77,299+tableY,()=>chef(neck,clock%4.4>4.24,look));
+  if(tableY<height-245)g.drawImage(front,0,tableY,width,height);
   const n=game.stack.length;
+  const topY=plateY-(game.count-1)*layer+camera;
   if(game.phase==='aim'){
     const aligned=Math.abs(game.x-center)<=18;
     g.save();
     g.setLineDash([6,7]);
-    line(center,140,center,game.target-24,aligned?'#187765':'#8a684b9e',3);
+    const guide=stage>=2?(aligned?'#83ffd9':'#fff3c6'):(aligned?'#187765':'#8a684b9e');
+    line(center,140,center,game.target-24,guide,3);
     g.restore();
     if(!n)oval(center,plateY+9,76,12,aligned?'#82dcaa':'#ffc889','#d58b51',2);
     at(center,game.target-53,()=>{
@@ -457,11 +557,11 @@ function draw(){
       shape('M-8 -9H8V1H18L0 18L-18 1H-8Z',null,ink,2.5);
     });
   }
-  if(n)oval(center,plateY+15,103,14,'#9b53242b');
+  if(n&&camera<height-plateY)oval(center,plateY+15+camera,103,14,'#9b53242b');
   game.stack.forEach((x,i)=>{
     const top=i===n-1;
     const squash=top&&settling&&game.hit&&!motion.matches?Math.sin(Math.min(1,game.time/0.2)*Math.PI)*0.17:0;
-    at(x,plateY-i*layer,()=>{g.scale(1+squash/2,1-squash);pancake(top&&!done,false)});
+    at(x,topY+(n-1-i)*layer,()=>{g.scale(1+squash/2,1-squash);pancake(top&&!done,false)});
   });
   if(game.phase==='aim'||game.phase==='fall'){
     const falling=game.phase==='fall';
@@ -480,9 +580,9 @@ function draw(){
     if(game.award)label('+'+game.award,center,148,26);
   }
   if(done){
-    if(n)at(game.stack[n-1],plateY-(n-1)*layer,garnish);
-    label(n===total?'10枚ぜんぶ成功！':n?'できあがり！':'もう一度挑戦！',center,89,31,'#b6372c');
-    label(game.score+' 点',center,135,36);
+    if(n)at(game.stack[n-1],topY,garnish);
+    label(n?'本日、閉店。':'開店即閉店。',center,89,31,'#b6372c');
+    label(game.count+' 枚',center,135,36);
     star(117,120,14,'#ffc136');star(399,101,12,'#ffc136');
   }
   for(const p of particles)star(p.x,p.y,p.r*(1-p.age/0.63),p.color);
@@ -490,7 +590,7 @@ function draw(){
 
 function pointer(e){
   if(!e.isPrimary||e.button!==0)return;
-  if(e.currentTarget===field&&game.phase==='done'&&game.time<0.4)return;
+  if(e.currentTarget===field&&game.phase==='done'&&game.time<0.3)return;
   e.preventDefault();drop();
 }
 field.addEventListener('pointerdown',pointer);
