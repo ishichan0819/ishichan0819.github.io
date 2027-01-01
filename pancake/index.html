@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffefd9">
+<meta name="theme-color" content="#f9f5eb">
 <title>ねこのパンケーキ屋さん | 技術の実験室</title>
 <meta name="description" content="左右に動くパンケーキをタップやスペースキーで落とそう。真顔のねこ店長と、ミスするまで何枚でも積めるエンドレスゲーム。">
 <style>
@@ -11,8 +11,7 @@
 *{box-sizing:border-box}
 body{
   margin:0;min-height:100vh;min-height:100svh;
-  background:linear-gradient(90deg,#ff977514 50%,transparent 50%) center/48px 48px,
-    linear-gradient(#ff977514 50%,transparent 50%) center/48px 48px,#fff1db;
+  background:#f9f5eb;
   color:var(--ink);font:700 16px/1.5 "Hiragino Maru Gothic ProN","Yu Gothic","Meiryo",system-ui,sans-serif;
   -webkit-text-size-adjust:100%;
 }
@@ -156,7 +155,7 @@ sound.addEventListener('click', () => {
   sound.blur();
 });
 
-// カフェの背景は一度だけ描き、毎フレーム同じ絵を使う。
+// 描画の共通処理
 let g = ctx;
 function paint(fill, stroke, lineWidth = 3) {
   if (fill) { g.fillStyle = fill; g.fill(); }
@@ -185,15 +184,7 @@ function star(x,y,r,color) {
 function cloud(x,y,k) {
   at(x,y,()=>shape('M-56 8Q-70 -9 -43 -14Q-32 -43 -7 -26Q17 -54 38 -14Q70 -12 62 5Q55 15 31 13L-35 13Q-51 14 -56 8','#fffef3'),k);
 }
-function lamp() {
-  line(0,0,0,74,'#87614b',3);
-  oval(0,96,14,15,'#fff5ac','#97643e');
-  box(-7,66,14,15,4,'#d99957',ink,2.5);
-  shape('M-28 96Q-22 73 0 73Q22 73 28 96Z','#ffb446',ink,3);
-  box(-30,92,60,7,4,'#ffce53',ink,2.5);
-  line(-16,86,-11,82,'#fff5b3',4);
-}
-// 窓の外。時間ではなく、積んだ枚数で風景が進む。
+// 積んだ枚数で空の色と風景が変わる。
 function skyStage(n){
   if(n<5)return 0;
   if(n<10)return 1;
@@ -232,52 +223,38 @@ function planet(){
   line(-6,5,4,5,ink,2.5);
   shape('M-52 16Q-40 34 52 -16',null,'#f9bad3',6);
 }
+// 空に浮かぶ扉。外が夜になると、扉の向こうは昼になる。
+function doorway(stage){
+  const day=stage>=2;
+  const edge='#61383a';
+  box(-32,-58,64,116,2,'#fff2ce',edge,3);
+  box(-26,-52,52,104,0,day?'#a0e0eb':'#282849',edge,2);
+  if(day){
+    oval(7,-24,11,11,'#fff3a3');
+    cloud(-6,3,.29);
+    shape('M-25 33Q-10 12 25 28V51H-25Z','#75be9a');
+  }else{
+    oval(-5,-19,13,13,'#fff1b7');
+    oval(0,-24,12,12,'#282849');
+    star(14,-3,4,cream);star(-16,23,3,cream);star(8,-40,3,cream);
+  }
+  // 開いた扉にも、こちらを見ている目がひとつ。
+  shape('M26 -52L57 -65V65L26 52Z','#fb8976',edge,3);
+  shape('M32 -45L51 -52V-9L32 -8Z M32 11L51 12V52L32 45Z',null,'#c6534b',2);
+  stare(45,1,5.5,-1.5);
+}
 function background(stage) {
-  const palette=[
-    ['#97dcf0','#fff8cd'],['#fb9f8e','#ffe4a1'],['#7267b3','#ffb59d'],
-    ['#26225d','#8874bb'],['#135377','#72d4ba'],['#863b78','#f3a7ae']
-  ];
-  const sky=g.createLinearGradient(0,0,0,height);
-  sky.addColorStop(0,palette[stage][0]);sky.addColorStop(1,palette[stage][1]);
-  box(0,0,width,height,0,sky);
-  if(stage<3){
-    cloud(126,162,1.12);cloud(393,197,0.9);cloud(249,78,0.65);
-    if(stage===1){
-      oval(316,254,45,45,'#fff2b6');
-      stare(303,238,7,0);stare(329,238,7,0);
-    }
-    shape('M0 245Q92 191 174 263Q263 199 336 263Q433 192 520 238V478H0',stage===0?'#98d1aa':'#998cb6');
-    shape('M0 297Q67 241 151 299Q228 237 286 289Q408 211 520 285V478H0',stage===0?'#74b99a':'#746b97');
-    box(0,305,520,178,0,stage===0?'#a0ce78':'#716795');
-    for (let i=0;i<24;i++){
-      const x=i*23,y=304+10*Math.sin(i*1.3);
-      const color=stage===0?(i%3===1?'#bddb80':'#a0ce78'):(i%3===1?'#867aa8':'#716795');
-      oval(x,y,33,30,color);
-      oval(x-9,y-19,4,3,'#fff1aa');
-      oval(x+9,y-5,3,3,'#fff1ac');
-    }
-    for(const x of [0,515]){
-      box(x-12,0,25,height,0,'#ecae71','#a36142',3);
-      box(x-6,0,6,height,0,'#ffda9e');
-    }
-  }
+  const sky=['#bce6e5','#ffc6a6','#777ba8','#34375b','#396872','#764c72'];
+  box(0,0,width,height,0,sky[stage]);
   if(stage>=2){
-    for(let i=1;i<=64;i++){
-      const x=(137*i+stage*73)%498+11,y=38+(i*i*47+i*103)%440;
-      if(i%5===0)star(x,y,6,'#ffecac');else oval(x,y,1.6,1.6,'#fff4e1');
+    for(const [x,y,r] of [[36,61,4],[187,36,3],[319,166,4],[465,46,5],[150,391,3],[395,442,4],[112,110,3]]){
+      star(x,y,r,'#fff1ce');
     }
   }
-  if(stage>=3){
-    at(433,307,planet,1.16);
-    if(stage!==3)at(161,203,planet,.63,stage===4?Math.PI:.4);
-  }
-  at(49,0,lamp);at(471,0,lamp);
-  for(let i=0;i<10;i++){
-    at(52*i,0,()=>{
-      shape('M0 -5H52V29C52 57 0 57 0 29Z','#a4745433');
-      shape('M0 -5H52V23C52 52 0 52 0 23Z',i%2?'#fff3ce':'#f57462','#884231',2.5);
-      shape('M5 19Q6 33 18 35',null,i%2?'#fffdf0':'#ffada0',4);
-    });
+  if(stage>=3)at(445,302,planet,1,stage===4?Math.PI:0);
+  else{
+    oval(444,343,42,5,'#49335629');
+    at(436,273,()=>doorway(stage),.9,stage===2?Math.PI:0);
   }
 }
 function chef(neck,blink,look){
@@ -312,50 +289,18 @@ function chef(neck,blink,look){
   g.restore();
 }
 function counter(){
-  box(0,358,520,126,0,'#f2b674','#a5603e',3);
-  box(0,361,520,7,0,'#ffdc9a');
-  for (let i=0;i<5;i++) {
-    const y=381+i*25;
-    line(0,y,520,y,'#dc965b',1.8);
-    for(let j=0;j<6;j++){
-      let x=(i*33+j*121)%519;
-      line(x,y+10,x+26,y+10,'#e2a165',3);
-    }
-  }
+  box(0,358,width,height-358,0,'#ffe1bd');
+  line(0,358,width,358,'#905b47',2.5);
   for (const x of [50,106]) {
     oval(x,361,17,13,cream,ink,3);
     line(x-5,365,x-4,370,'#cb996f',2);line(x+4,365,x+5,370,'#cb996f',2);
   }
-  // チェックのクロス
-  g.save();
-  const cloth = new Path2D('M115 366L405 366L470 493H50Z');
-  g.clip(cloth);box(0,364,520,120,0,'#fff6dc');
-  for(let i=0;i<20;i++)line(16+i*27,365,16+i*27,480,'#ee76685c',13);
-  for(let i=0;i<7;i++)line(0,378+i*21,520,378+i*21,'#ee766859',10);
-  g.restore();
   oval(260,432,172,24,'#913e2430');
   oval(260,417,154,32,'#74c2c5',ink,4);
   oval(260,406,169,34,'#b0e4df',ink,4);
   oval(260,400,167,34,'#fffefa',ink,3.6);
   oval(260,399,140,23,'#d5eeeb','#66baba',3);
   oval(260,402,129,18,'#fff8e5');
-}
-function honey(){
-  oval(0,51,42,8,'#9a513636');
-  at(10,-45,()=>{
-    box(-3,-13,6,53,3,'#efaf64',ink,2.8);
-    for(let i=0;i<4;i++)box(-12,-26+i*7,24,7,4,'#efae62',ink,2);
-  },1,0.56);
-  box(-28,-18,56,22,7,'#f9bd46',ink);
-  box(-38,-5,76,55,15,'#ffa62f',ink,3.4);
-  box(-32,-16,64,14,6,'#fff3d3',ink,3.2);
-  shape('M-32 -5Q-18 -12 -14 -5Q-11 5 -4 6Q6 6 10 -6Q16 -11 21 -4L32 -5', '#ffb834','#bd6228',2);
-  box(-23,9,46,29,9,cream,'#cc7430',2);
-  at(0,24,()=>{
-    oval(-4,-6,4,7,'#a4dad6',ink,1.6,-0.45);oval(4,-6,4,7,'#a4dad6',ink,1.6,0.45);
-    oval(0,1,10,7,'#ffca32',ink,2);line(1,-4,1,6,ink,3);oval(-5,0,1.7,1.7,ink);
-  });
-  line(-31,12,-31,28,'#ffe08c',3);
 }
 function pancake(face,ears){
   if(ears)shape('M-69 -10Q-66 -46 -60 -44Q-51 -44 -33 -22M33 -22Q51 -44 60 -44Q66 -46 69 -10','#f1a43f',ink,3.5);
@@ -397,7 +342,7 @@ function buildLayer(fn) {
 }
 let lastStage=0;
 const back = buildLayer(()=>background(lastStage));
-const front = buildLayer(()=>{counter();at(461,337,honey,1.04,0.04)});
+const front = buildLayer(counter);
 ctx.scale(2,2);ctx.lineJoin='round';ctx.lineCap='round';
 
 // 上から見える分だけ保持する。枚数とベストは描画範囲に依存しない。
@@ -408,7 +353,7 @@ const particles = [];
 const remarks = new Map([
   [3,'店長の首が伸びています。'],
   [5,'夕方です。まだ朝食です。'],
-  [10,'お皿は下のほうにあります。'],
+  [10,'ドアだけ朝になりました。'],
   [15,'店長の足元は確認できません。'],
   [20,'大気圏外も営業中です。'],
   [35,'惑星がこちらを見ています。'],
@@ -527,8 +472,8 @@ function draw(){
     lastStage=stage;
   }
   g.drawImage(back,0,0,width,height);
-  const fishX=410+Math.sin(clock*.65)*35,fishY=184+Math.sin(clock*1.7)*9;
-  at(fishX,fishY,()=>flyingFish(clock),.82,stage===5?Math.PI:Math.sin(clock)*.06);
+  const fishX=396+Math.sin(clock*.65)*29,fishY=168+Math.sin(clock*1.7)*8;
+  at(fishX,fishY,()=>flyingFish(clock),.76,stage===5?Math.PI:Math.sin(clock)*.06);
   const progress=settling&&!motion.matches?Math.min(1,game.time/.32):1;
   const levels=game.count-1+progress*progress*(3-2*progress);
   // 画面上部に照準用の空間を確保し、着地に合わせて塔を下に送る。
@@ -536,19 +481,15 @@ function draw(){
   const tableY=Math.min(230,camera);
   const neck=tableY+Math.min(52,levels*7);
   const look=motion.matches?0:game.phase==='aim'?(game.x-center)/42:0;
-  if(tableY<height-315){
-    box(0,317+tableY,520,60,0,'#dea16a','#b66a42');
-    box(-4,315+tableY,528,11,3,'#ffdb9d','#b66a42',2.5);
-  }
   at(77,299+tableY,()=>chef(neck,clock%4.4>4.24,look));
-  if(tableY<height-245)g.drawImage(front,0,tableY,width,height);
+  if(tableY<height-346)g.drawImage(front,0,tableY,width,height);
   const n=game.stack.length;
   const topY=plateY-(game.count-1)*layer+camera;
   if(game.phase==='aim'){
     const aligned=Math.abs(game.x-center)<=18;
     g.save();
     g.setLineDash([6,7]);
-    const guide=stage>=2?(aligned?'#83ffd9':'#fff3c6'):(aligned?'#187765':'#8a684b9e');
+    const guide=stage>=2?(aligned?'#83ffd9':'#fff3c6'):(aligned?'#187765':'#7f584ba8');
     line(center,140,center,game.target-24,guide,3);
     g.restore();
     if(!n)oval(center,plateY+9,76,12,aligned?'#82dcaa':'#ffc889','#d58b51',2);
