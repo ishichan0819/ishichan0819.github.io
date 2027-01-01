@@ -3,205 +3,459 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ishichan0819.github.io</title>
-<meta name="description" content="監視ツール検証用のプレイグラウンド、コンピュータの基礎、ESP32 の電子工作ノート、可視光通信を体験するページ。">
-<meta name="theme-color" content="#0f172a">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<title>技術の実験室 | ishichan0819.github.io</title>
+<meta name="description" content="光通信のシミュレーション、ESP32 の電子工作ノート、AWS 基盤パズル、New Relic の監視テスト、競技プログラミングの図鑑とドリル。手を動かして仕組みを学べる実験室。">
+<meta name="color-scheme" content="light dark">
+<script>
+  try {
+    const saved = localStorage.getItem('lab-theme');
+    if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+  } catch {}
+</script>
 <style>
-:root{
-  --bg:#f4f6fa;--surface:#ffffff;--ink:#0f172a;--muted:#5b6478;--line:#e2e6ee;
-  --nr:#1d7f5b;--cb:#c9a227;--vl:#b45309;--ck:#7c3aed;--iv:#2563eb;--of:#be185d;--ap:#4d7c0f;--dr:#0f766e;--al:#0e7490;--gm:#dc2626;--fp:#4338ca;--qc:#0369a1;--sc:#be123c;--ek:#c2410c;
-  --shadow:0 1px 2px rgba(15,23,42,.06),0 8px 24px -12px rgba(15,23,42,.18);
-  --body:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
-  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+:root {
+  color-scheme:light dark;
+  --bg:light-dark(#f7f9f8,#101b1b);
+  --paper:light-dark(#fff,#192928);
+  --ink:light-dark(#142f2d,#e7f6ef);
+  --text:light-dark(#50615f,#b6c9c6);
+  --line:light-dark(#dbe4e0,#354a47);
+  --accent:light-dark(#08735d,#6fdfba);
+  --hero:light-dark(#e3f6ed,#16332d);
+  --grid:light-dark(#34846712,#80c4b114);
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
 }
-@media (prefers-color-scheme:dark){
-  :root:not([data-theme="light"]){
-    --bg:#0b1020;--surface:#141a2e;--ink:#e6e9f2;--muted:#9aa3b8;--line:#252d45;
-    --nr:#34d399;--cb:#facc15;--vl:#fbbf24;--ck:#c4b5fd;--iv:#93c5fd;--of:#f9a8d4;--ap:#bef264;--dr:#5eead4;--al:#67e8f9;--gm:#f87171;--fp:#a5b4fc;--qc:#7dd3fc;--sc:#fda4af;--ek:#fb923c;
-    --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+:root[data-theme="dark"] {color-scheme:dark}
+:root[data-theme="light"] {color-scheme:light}
+@supports not (color:light-dark(black,white)) {
+  :root {
+    color-scheme:light;
+    --bg:#f7f9f8;--paper:#fff;--ink:#142f2d;--text:#50615f;
+    --line:#dbe4e0;--accent:#08735d;--hero:#e3f6ed;--grid:#34846712;
+  }
+  :root[data-theme="dark"] {
+    --bg:#101b1b;--paper:#192928;--ink:#e7f6ef;--text:#b6c9c6;
+    --line:#354a47;--accent:#6fdfba;--hero:#16332d;--grid:#80c4b114;
   }
 }
-:root[data-theme="dark"]{
-  --bg:#0b1020;--surface:#141a2e;--ink:#e6e9f2;--muted:#9aa3b8;--line:#252d45;
-  --nr:#34d399;--cb:#facc15;--vl:#fbbf24;--ck:#c4b5fd;--iv:#93c5fd;--of:#f9a8d4;--ap:#bef264;--dr:#5eead4;--al:#67e8f9;--gm:#f87171;--fp:#a5b4fc;--qc:#7dd3fc;--sc:#fda4af;--ek:#fb923c;
-  --shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px -12px rgba(0,0,0,.6);
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {
+  margin:0;background:var(--bg);color:var(--ink);
+  font:1rem/1.7 system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  -webkit-text-size-adjust:100%;
 }
-*{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.7;min-height:100vh;display:flex;flex-direction:column}
-main{flex:1;width:100%;max-width:720px;margin:0 auto;padding:56px 16px 48px}
-
-header{margin-bottom:32px}
-.eyebrow{font-family:var(--mono);font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 6px}
-h1{font-size:clamp(1.8rem,6vw,2.4rem);line-height:1.2;margin:0 0 10px;letter-spacing:-.01em}
-.lede{color:var(--muted);margin:0;max-width:36em}
-
-.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
-a.card{
-  display:flex;flex-direction:column;gap:14px;text-decoration:none;color:inherit;
-  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:24px 22px;
-  box-shadow:var(--shadow);position:relative;overflow:hidden;
-  transition:transform .12s ease,border-color .12s ease,box-shadow .12s ease;
+a {color:inherit;text-decoration:none}
+button,input {font:inherit;color:inherit}
+button {background:none;cursor:pointer;padding:0;border:0}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+svg {display:block}
+.wrap {width:min(1120px,92%);margin:auto}
+header {background:var(--paper);border-bottom:1px solid var(--line)}
+.bar,.brand,.github,.intro,.toolbar,.filters,.topic {display:flex;align-items:center}
+.bar {min-height:68px;gap:22px}
+.brand {font:700 1.05rem var(--mono);gap:11px;margin-right:auto;letter-spacing:-.035em}
+.brand svg {background:#08735d;color:white;border-radius:10px;padding:6px;width:34px;height:34px}
+.github {gap:7px;font:600 .92rem var(--mono);min-height:44px}
+.github:hover,#theme:hover {color:var(--accent)}
+#theme {display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:40px;height:40px}
+#theme[aria-pressed="false"] .sun,#theme[aria-pressed="true"] .moon {display:none}
+.hero {
+  background:linear-gradient(90deg,var(--hero),transparent 65%),
+    linear-gradient(var(--grid) 1px,transparent 1px) center/26px 26px,
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px) center/26px 26px,var(--hero);
+  border-bottom:1px solid var(--line);
 }
-a.card::before{content:"";position:absolute;left:0;top:0;right:0;height:5px;background:var(--c)}
-a.card:hover,a.card:focus-visible{transform:translateY(-2px);border-color:var(--c);outline:none}
-a.card:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),var(--shadow)}
-a.card .ic{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;font-size:1.6rem;
-  background:color-mix(in srgb,var(--c) 14%,transparent)}
-a.card .t{font-size:1.3rem;font-weight:700;line-height:1.3}
-a.card .s{font-family:var(--mono);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;color:var(--c);margin-bottom:4px}
-a.card .d{font-size:.9rem;color:var(--muted);line-height:1.6}
-a.card .go{margin-top:auto;font-size:.85rem;font-weight:700;color:var(--c)}
-a.card.nr{--c:var(--nr)}a.card.cb{--c:var(--cb)}a.card.vl{--c:var(--vl)}a.card.ck{--c:var(--ck)}a.card.iv{--c:var(--iv)}a.card.of{--c:var(--of)}a.card.ap{--c:var(--ap)}a.card.dr{--c:var(--dr)}a.card.al{--c:var(--al)}a.card.gm{--c:var(--gm)}a.card.fp{--c:var(--fp)}a.card.qc{--c:var(--qc)}a.card.sc{--c:var(--sc)}a.card.ek{--c:var(--ek)}
-
-footer{font-size:.8rem;color:var(--muted);text-align:center;padding:0 16px 32px}
-footer a{color:inherit}
-@media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+.intro {justify-content:space-between;gap:12px;padding:18px 0 24px}
+.bench {width:41%;margin-right:3%;flex:none}
+h1 {margin:0;font-size:clamp(2.125rem,4.4vw,3.5rem);line-height:1.3;letter-spacing:.025em}
+h1::after {content:"";display:inline-block;width:.56em;height:.105em;margin-left:.15em;background:var(--accent)}
+p {margin:0}
+.intro p {margin-top:14px;color:var(--text);line-height:1.9;letter-spacing:.025em}
+.catalog {padding:34px 0 56px}
+.toolbar {justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:24px}
+.filters {gap:8px;flex-wrap:wrap}
+.filters button,#reset {
+  display:flex;align-items:center;justify-content:center;gap:7px;padding:0 17px;
+  min-height:42px;font-size:.9rem;font-weight:600;
+  border-radius:24px;background:var(--paper);border:1px solid var(--line);
+}
+.filters button:hover,#reset:hover {border-color:var(--accent)}
+.filters [aria-pressed="true"],#reset {background:var(--accent);border-color:var(--accent);color:var(--paper)}
+#total {font:600 .82rem var(--mono)}
+.search {position:relative;display:flex;align-items:center;width:260px}
+.search svg {position:absolute;left:14px;color:var(--text);pointer-events:none}
+input {width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 14px 8px 42px;line-height:1.6}
+input::placeholder {color:var(--text);font-size:.9rem}
+.results {display:flex;justify-content:space-between;align-items:center;margin:-4px 0 18px;font-size:.9rem;color:var(--text)}
+#clear {color:var(--accent);text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.menu {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card {
+  --color:var(--accent);
+  display:block;padding:22px 23px 24px;border-radius:17px;
+  border:1px solid var(--line);background:var(--paper);
+  box-shadow:0 2px 4px #152d2806,0 5px 14px #152d2803;
+  transition:transform .18s,border-color .18s,box-shadow .18s;
+}
+@supports (color:light-dark(black,white)) {
+[data-group="hardware"] {--color:light-dark(#a14c13,#ffb86d)}
+[data-group="light"] {--color:light-dark(#4458bd,#a6b8ff)}
+[data-group="algo"] {--color:light-dark(#803c9a,#e4a6ff)}
+[data-group="game"] {--color:light-dark(#b33753,#ff9fad)}
+}
+.topic svg {fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.topic {gap:12px;color:var(--color);font:700 .76rem/1.4 var(--mono);letter-spacing:.055em;text-transform:uppercase}
+.icon {width:46px;height:46px;padding:9px;border-radius:13px;background:color-mix(in srgb,var(--color) 10%,var(--paper));flex:none}
+.arrow {margin-left:auto;color:var(--text);width:20px;height:20px}
+h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
+.card p {font-size:.925rem;line-height:1.8;color:var(--text);overflow-wrap:anywhere}
+.card:hover,.card:focus-visible {border-color:var(--color);box-shadow:0 6px 18px #16383012;transform:translateY(-3px)}
+.card:hover .arrow {color:var(--color)}
+#empty {text-align:center;padding:36px 0}
+#reset {margin:20px auto}
+@media (max-width:1000px) {
+  .menu {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .filters button {padding:0 13px}
+  .bench {margin:0}
+  .intro {padding:26px 0}
+  .intro p {font-size:.93rem}
+  .search {flex:1;min-width:min(210px,100%)}
+}
+@media (max-width:820px) {
+  .search {order:-1;flex-basis:100%}
+  .toolbar {gap:14px}
+  .intro p br {display:none}
+}
+@media (max-width:660px) {
+  .wrap {width:90%}
+  .bar {gap:13px;min-height:60px}
+  .brand {gap:7px;font-size:.87rem}
+  .brand svg {width:29px;height:29px}
+  .github span,.suffix {display:none}
+  .intro {display:block;position:relative;padding:29px 0 23px}
+  .intro p {margin-top:21px;font-size:.9rem;line-height:1.75}
+  .bench {position:absolute;width:36%;max-width:156px;top:7px;right:-2%}
+  h1 {font-size:clamp(1.5rem,7.6vw,2.4rem)}
+  .catalog {padding:22px 0 36px}
+  .filters {display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .filters button {font-size:clamp(.75rem,3.5vw,.84rem);padding:0 2px;min-height:40px}
+  .toolbar {margin-bottom:18px}
+  .menu {grid-template-columns:minmax(0,1fr);gap:13px}
+  .card {padding:17px 18px 19px}
+  .icon {width:40px;height:40px;padding:7px}
+  h2 {margin:11px 0 5px;font-size:1.15rem}
+}
+@media (prefers-reduced-motion:reduce) {
+  .card {transition:none}
+  .card:hover,.card:focus-visible {transform:none}
+}
 </style>
 </head>
 <body>
+<header>
+  <div class="bar wrap">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>
+      <span>ishichan0819<span class="suffix">.github.io</span></span>
+    </div>
+    <a class="github" href="https://github.com/ishichan0819/ishichan0819.github.io" aria-label="GitHub リポジトリを開く">
+      <span>GitHub</span>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 22v-4q0-1 .6-2C5 15.6 3 14 3 9q0-2 1.6-3.6Q4 4 4.7 1.8 6.5 2 9 3.5q3-.8 6 0Q17.5 2 19.3 1.8q.7 2.2.1 3.6Q21 7 21 9q0 6-6.6 7 .6 1 .6 2v4M9 19c-6 2-5-3-8-3"/></svg>
+    </a>
+    <button id="theme" type="button" aria-label="ダークモード" aria-pressed="false" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
+  </div>
+</header>
 <main>
-  <header>
-    <p class="eyebrow">ishichan0819.github.io</p>
-    <h1>何を見ますか？</h1>
-    <p class="lede">監視ツールの検証用ページ、コンピュータの仕組み、ESP32 で動くものを作る電子工作の配線図とスケッチ、光や色で文字を送る通信と、スマホ2台で本当に光で文字を送る体験、4色の LED で信号点を四角形に広げる CSK、部屋じゅうに光を届ける室内通信、狭い帯域で速く送る光OFDMの体験、FPGA で作った色の送信回路を動かす仮想ボード、AWSの構成図を描いて基盤を組み立てるパズル、競技プログラミングのアルゴリズム図鑑とスマホで解ける5分ドリル、レトロ風アクションゲーム。見たいものを選んでください。</p>
-  </header>
-
-  <nav class="menu" aria-label="コンテンツ">
-    <a class="card nr" href="newrelic/">
-      <span class="ic" aria-hidden="true">🛠</span>
-      <span>
-        <span class="s">New Relic</span><br>
-        <span class="t">障害スイッチ</span>
-      </span>
-      <span class="d">JSエラー・API失敗・フリーズなどをボタンひとつで意図的に発生させ、ブラウザ監視エージェントに拾わせるプレイグラウンド。</span>
-      <span class="go">開く →</span>
-    </a>
-
-    <a class="card cb" href="computer-basics/">
-      <span class="ic" aria-hidden="true">⚡</span>
-      <span>
-        <span class="s">Computer 基礎</span><br>
-        <span class="t">コンピュータの底</span>
-      </span>
-      <span class="d">「キーを押すとどうやって電荷が動くのか」を、5つの実験と内部の層を下からたどるページで体験する。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card ek" href="electronics/">
-      <span class="ic" aria-hidden="true">🔧</span>
-      <span>
-        <span class="s">Electronics</span><br>
-        <span class="t">電子工作ノート</span>
-      </span>
-      <span class="d">ESP32 と秋月の部品で動くものを作る。光を追う首振りガジェット、ぶつかる前によける車、無線や赤外線リモコンでの操縦、針で指す温度計、LED と CdS の光通信の、回路図・ブレッドボード配線図・Arduino スケッチ。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card vl" href="visible-light/">
-      <span class="ic" aria-hidden="true">💡</span>
-      <span>
-        <span class="s">Visible Light</span><br>
-        <span class="t">光で文字を送る</span>
-      </span>
-      <span class="d">LEDの点滅で文字を送り、受光側で波形からビットを読み取って復号する。速さ・障害物・外光をいじって、可視光通信(Li-Fi)が壊れるところまで試す。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card ck" href="csk/">
-      <span class="ic" aria-hidden="true">🎨</span>
-      <span>
-        <span class="s">CSK / DCSK</span><br>
-        <span class="t">色で文字を送る</span>
-      </span>
-      <span class="d">RGB-LEDの「色」でビットを運ぶCSKと、LEDのON/OFFの個数で色を作るDCSK。LEDの非線形性で信号点がずれる様子を、同じ受信側で比べる。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card sc" href="screen-camera/">
-      <span class="ic" aria-hidden="true">📱</span>
-      <span>
-        <span class="s">Screen → Camera</span><br>
-        <span class="t">スマホ同士で光通信</span>
-      </span>
-      <span class="d">1台の画面の色を切り替えて文字を送り、もう1台のカメラで読み取る。シミュレーションではなく、ブラウザだけで本当に光でデータが届く。カメラなしでも1台で試せる。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card qc" href="qled-csk/">
-      <span class="ic" aria-hidden="true">💠</span>
-      <span>
-        <span class="s">QLED CSK</span><br>
-        <span class="t">4色で色を送る</span>
-      </span>
-      <span class="d">IEEE 802.15.7 の3色 CSK と、青・シアン・黄・赤の4色で信号点を四角形に置く QLED CSK。色度図、信号空間の距離、誤り率を並べて、4色目で何が良くなるのかを確かめる。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card iv" href="indoor-vlc/">
-      <span class="ic" aria-hidden="true">🏠</span>
-      <span>
-        <span class="s">Indoor VLC</span><br>
-        <span class="t">部屋じゅうに光を届ける</span>
-      </span>
-      <span class="d">天井のLED照明から、部屋のあちこちにある受信機へ光でデータを届ける。照度とSNRの地図、壁の反射による遅れ、人の影とハンドオーバーを、照明をドラッグしながら確かめる。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card of" href="ofdm/">
-      <span class="ic" aria-hidden="true">📶</span>
-      <span>
-        <span class="s">Optical OFDM</span><br>
-        <span class="t">狭い帯域で速く送る</span>
-      </span>
-      <span class="d">帯域が数MHzしかない照明用LEDで速く送る光OFDM。OOKのアイパターン、エルミート対称、DCO-OFDMとACO-OFDMのBER比較、サブキャリアごとのビット割り当てを動かして確かめる。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card fp" href="fpga-dcsk/">
-      <span class="ic" aria-hidden="true">🔌</span>
-      <span>
-        <span class="s">FPGA DCSK</span><br>
-        <span class="t">FPGA で色を送る</span>
-      </span>
-      <span class="d">Zybo と Eclypse Z7 で書いた DCSK 送信回路の Verilog を、仮想ボードで1クロックずつ動かす。分周カウンタと LFSR の乱数、LED 9個の色の表を書き換えて Verilog を作り、受信側で誤りを数える。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card ap" href="aws-platform/">
-      <span class="ic" aria-hidden="true">🧱</span>
-      <span>
-        <span class="s">AWS Platform</span><br>
-        <span class="t">AWS 基盤パズル</span>
-      </span>
-      <span class="d">AWS 公式の実装ガイドや企業の事例で紹介されている構成を、部品を組織・アカウント・リージョン・VPC・サブネットの枠に置き、流れを矢印で描いて組み立てる。全16問、基礎から上級まで、どれも部品 6〜9 個・自分で描く矢印 3〜4 本で組み立てられる。答え合わせでは置き場所と矢印ごとの理由と、元にした資料を示す。解かずに解答図を読むだけのモードもある。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card al" href="algo/">
-      <span class="ic" aria-hidden="true">🧩</span>
-      <span>
-        <span class="s">Algorithms</span><br>
-        <span class="t">競プロ アルゴリズム図鑑</span>
-      </span>
-      <span class="d">AtCoder 茶色から青色を目指す 12 のアルゴリズム。1 ステップずつ動かせる図と、C++ / Python の実装、ハマりどころ、典型問題のパターン。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card dr" href="algo/drill.html">
-      <span class="ic" aria-hidden="true">📱</span>
-      <span>
-        <span class="s">Algo Drill</span><br>
-        <span class="t">競プロ 5分ドリル</span>
-      </span>
-      <span class="d">図鑑の12のアルゴリズムを、スマホの空き時間に「読む → 穴埋め → 並べる → 組み立て」の4段階で自分で書けるまで練習する。毎回ちがう入力のトレース問題、間違えた問題の復習つき。Python / C++。</span>
-      <span class="go">開く →</span>
-    </a>
-    <a class="card gm" href="barrel/">
-      <span class="ic" aria-hidden="true">🕹️</span>
-      <span>
-        <span class="s">Game</span><br>
-        <span class="t">タルとハシゴ</span>
-      </span>
-      <span class="d">斜めの足場とハシゴをのぼり、転がってくる樽を飛び越えて、てっぺんを目指すレトロ風アクション。キーボードでもタッチでも遊べる。</span>
-      <span class="go">開く →</span>
-    </a>
-  </nav>
+  <div class="hero">
+    <div class="intro wrap">
+      <div>
+        <h1>技術の実験室</h1>
+        <p>LED の光で文字を送る。AWS の構成図を組み立てる。<br>気になる技術を、手を動かしながら学べます。</p>
+      </div>
+      <svg class="bench" viewBox="0 0 460 230" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" fill="none" stroke="#173e3b" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <defs>
+          <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse">
+            <path d="M15 0H0V15" stroke="#397569" stroke-width="1"/>
+          </pattern>
+          <pattern id="holes" width="8" height="7" patternUnits="userSpaceOnUse">
+            <circle cx="3" cy="3" r="1.2" fill="#77948d" stroke="none"/>
+          </pattern>
+        </defs>
+        <!-- Workbench and plant -->
+        <path d="M15 185H429m8 0h10" stroke="#74998d" stroke-width="2"/>
+        <g fill="#58c989">
+          <path d="M76 147Q38 142 31 100Q66 103 76 147Z"/>
+          <path d="M76 140Q52 108 75 76Q101 106 76 140Z" fill="#9fe275"/>
+          <path d="M77 145Q73 114 109 102Q109 135 77 145Z" fill="#2ea974"/>
+          <path d="M76 146L46 115M76 145V98M76 145L95 118" stroke-width="2"/>
+        </g>
+        <path d="M51 148L57 182Q57 185 61 185H91L99 148" fill="#ffb271"/>
+        <path d="M53 160H88L85 184H94L99 149H51Z" fill="#e58456" stroke="none"/>
+        <rect x="47" y="143" width="55" height="12" rx="3" fill="#ffd4a4"/>
+        <!-- Oscilloscope -->
+        <path d="M113 169V185H137V169M275 169V185H300V169" fill="#315450"/>
+        <rect x="92" y="35" width="249" height="140" rx="13" fill="#80afa9"/>
+        <path d="M110 36H326Q339 36 340 50H110Z" fill="#b2d4c9" stroke="none"/>
+        <path d="M324 64V97M330 64V97M318 64V97" stroke-width="3"/>
+        <rect x="92" y="35" width="216" height="140" rx="13" fill="#fdf7de"/>
+        <path d="M94 157Q94 165 107 165H293Q306 165 306 157V162Q306 173 293 173H107Q94 173 94 162Z" fill="#d3d7bb" stroke="none"/>
+        <rect x="105" y="49" width="142" height="97" rx="12" fill="#b6cabc"/>
+        <rect x="111" y="55" width="130" height="85" rx="9" fill="#123e39"/>
+        <rect x="111" y="55" width="130" height="85" rx="9" fill="url(#grid)"/>
+        <path d="M117 97H235M176 60V135" stroke="#65a995" stroke-dasharray="2 4" stroke-width="1.4"/>
+        <path d="M117 97C127 97 127 71 137 71S147 123 157 123S167 71 177 71S187 123 197 123S207 71 217 71S227 97 235 97" stroke="#66fbb0" stroke-width="3.5"/>
+        <path d="M109 157h17m6 0h5" stroke-width="4"/>
+        <circle cx="236" cy="157" r="3.5" fill="#72da92" stroke-width="1.8"/>
+        <circle cx="277" cy="70" r="15" fill="#f9b54b"/>
+        <path d="M277 70l6-9"/>
+        <circle cx="277" cy="110" r="13" fill="#73caba"/>
+        <path d="M277 110l-6-6"/>
+        <circle cx="265" cy="146" r="6" fill="#f5754b"/>
+        <circle cx="289" cy="146" r="6" fill="#254743"/>
+        <!-- Test leads, breadboard and LED -->
+        <path d="M289 146C289 207 183 161 183 196S297 194 345 194" stroke-width="4"/>
+        <path d="M265 146C265 197 155 156 155 195S252 206 320 206" stroke="#ea6649" stroke-width="4"/>
+        <path d="M263 196L274 173H410L421 196V208Q421 211 417 211H267Q263 211 263 208Z" fill="#b3ccc1"/>
+        <path d="M263 197L274 173H410L421 197Z" fill="#fffef2"/>
+        <path d="M270 195L279 175H405L414 195Z" fill="url(#holes)" stroke="none"/>
+        <path d="M273 203H346" stroke="#f16c51"/>
+        <path d="M354 203H410" stroke="#3983ac"/>
+        <path d="M324 188V161H358V187" stroke-width="2"/>
+        <rect x="330" y="155" width="21" height="12" rx="4" fill="#ffd587"/>
+        <path d="M336 156V166M345 156V166" stroke="#bc6530"/>
+        <path d="M374 184V144M387 184V144"/>
+        <path d="M363 144V122A17.5 17.5 0 0 1 398 122V144Z" fill="#ff8255"/>
+        <path d="M370 124Q370 114 378 113" stroke="#fff2bc" stroke-width="4"/>
+        <rect x="359" y="139" width="43" height="9" rx="3" fill="#ffa962"/>
+        <path d="M380 91V79M359 99l-8-10M402 99l9-10M411 116l12-3" stroke="#ef8838" stroke-width="3.5"/>
+        <path d="M39 55h14m-7-7v14M356 31h12m-6-6v12M414 55h6m-3-3v6M12 136h6m-3-3v6" stroke="#389b82"/>
+      </svg>
+    </div>
+  </div>
+  <div class="catalog wrap">
+    <div class="toolbar" hidden>
+      <div class="filters" role="group" aria-label="分野で絞り込む">
+        <button type="button" value="all" aria-pressed="true">すべて <span id="total"></span></button>
+        <button type="button" value="infra" aria-pressed="false">インフラ</button>
+        <button type="button" value="hardware" aria-pressed="false">基礎・電子工作</button>
+        <button type="button" value="light" aria-pressed="false">光通信</button>
+        <button type="button" value="algo" aria-pressed="false">競プロ</button>
+        <button type="button" value="game" aria-pressed="false">ゲーム</button>
+      </div>
+      <label class="search">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+        <input type="search" aria-label="キーワードで検索" placeholder="キーワードで検索">
+      </label>
+    </div>
+    <div class="results" hidden>
+      <span role="status"></span>
+      <button type="button" id="clear">絞り込みを解除</button>
+    </div>
+    <nav class="menu" aria-label="コンテンツ一覧">
+      <a class="card" href="aws-platform/" data-group="infra" data-tags="クラウド VPC サブネット アカウント リージョン 組織 構成図">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 13a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10 1 3.5 3.5 0 1 1 0 7ZM12 13v4M5 20v-3h14v3M3 21h4m10 0h4"/></svg>
+          AWS Platform
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>AWS 基盤パズル</h2>
+        <p>部品を配置して矢印でつなぎ、AWS の構成図を作る全16問。解答図を読むだけでも学べます。</p>
+      </a>
+      <a class="card" href="visible-light/" data-group="light" data-tags="可視光通信 Li-Fi LiFi ビット 復号 障害物">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17v-1c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8v1zM10 21h4M9.5 9l2.5 2.5L14.5 9M12 12v5"/></svg>
+          Visible Light
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>光で文字を送る</h2>
+        <p>LED の点滅を波形から読み取って文字に戻します。速さや外光を変えると、正しく届くでしょうか。</p>
+      </a>
+      <a class="card" href="electronics/" data-group="hardware" data-tags="電子工作 秋月 ブレッドボード LED CdS 温度計 車 サーボ 無線 赤外線 リモコン センサー 光通信">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h6v8H6zM16 8h2m-2 4h2m-2 4h2M6 2v2m4-2v2m4-2v2m4-2v2M6 20v2m4-2v2m4-2v2m4-2v2"/></svg>
+          Electronics
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>電子工作ノート</h2>
+        <p>障害物をよける車や針で指す温度計を ESP32 で作ります。回路図、配線図、Arduino スケッチ付き。</p>
+      </a>
+      <a class="card" href="newrelic/" data-group="infra" data-tags="監視 エラー API フリーズ 障害検証 NewRelic">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="15" rx="3"/><path d="M5 11h3l2-5 4 9 2-5h3M9 21h6m-3-3v3"/></svg>
+          New Relic
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>障害スイッチ</h2>
+        <p>JS エラーや API の失敗をボタンで起こし、New Relic がどう検知するかを確かめます。</p>
+      </a>
+      <a class="card" href="computer-basics/" data-group="hardware" data-tags="基礎 キーボード 回路 電気 CPU">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>
+          Computer Basics
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>コンピュータの底</h2>
+        <p>キーを押すと電荷はどう動く？ 5つの実験と回路の図で、文字が画面に出るまでを追います。</p>
+      </a>
+      <a class="card" href="algo/" data-group="algo" data-tags="競技プログラミング 競プロ 茶色 青色">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="M12 8v4H5v4m7-4h7v4"/></svg>
+          Algorithms
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>競プロ アルゴリズム図鑑</h2>
+        <p>AtCoder で使う12のアルゴリズムを図で1ステップずつ追えます。C++ と Python の実装例付き。</p>
+      </a>
+      <a class="card" href="screen-camera/" data-group="light" data-tags="可視光通信 スマートフォン 携帯 画面 カメラ">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2M10 5h4M2 9v6m20-6v6"/></svg>
+          Screen → Camera
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>スマホ同士で光通信</h2>
+        <p>スマホの画面の色をもう1台のカメラで読み取って文字を送ります。カメラなしで1台でも試せます。</p>
+      </a>
+      <a class="card" href="csk/" data-group="light" data-tags="可視光通信 RGB-LED 非線形性 色変調">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><circle cx="7.5" cy="15.5" r="6"/><circle cx="16.5" cy="15.5" r="6"/></svg>
+          CSK / DCSK
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>色で文字を送る</h2>
+        <p>RGB の色で送る CSK と、点灯する LED の数で色を作る DCSK を比べ、信号点のずれを観察します。</p>
+      </a>
+      <a class="card" href="qled-csk/" data-group="light" data-tags="可視光通信 LED IEEE 802.15.7 色度図 TLED">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6m4 4v6m-4 4H9m-4-4V9"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></svg>
+          QLED CSK
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>4色で色を送る</h2>
+        <p>3色の CSK にもう1色加えると何が変わる？ 色度図と信号点の距離、誤り率を見比べます。</p>
+      </a>
+      <a class="card" href="indoor-vlc/" data-group="light" data-tags="可視光通信 室内 照度 反射 ハンドオーバー">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-8 10 8M5 9v12h14V9m-7-3v3m-3 2h6l-3-2zM9 15l-1 2m4-2v2m3-2 1 2"/></svg>
+          Indoor VLC
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>部屋じゅうに光を届ける</h2>
+        <p>天井の LED 照明を動かして、光の強さと SNR の地図を観察。人の影や壁の反射の影響も試せます。</p>
+      </a>
+      <a class="card" href="ofdm/" data-group="light" data-tags="可視光通信 光OFDM OOK アイパターン DCO-OFDM ACO-OFDM BER エルミート対称">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2m2-5v10m4-14v18m4-15v12m4-9v6m3-4v2"/></svg>
+          Optical OFDM
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>狭い帯域で速く送る</h2>
+        <p>照明用 LED の限られた帯域で高速に送る光 OFDM。ビットの割り当てを変え、誤り率を比べます。</p>
+      </a>
+      <a class="card" href="fpga-dcsk/" data-group="light" data-tags="可視光通信 電子工作 Zybo Eclypse Z7 LFSR 分周 乱数">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8zM8 3v2m4-2v2m4-2v2M8 19v2m4-2v2m4-2v2m-7-9h6M12 9v6"/></svg>
+          FPGA DCSK
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>FPGA で色を送る</h2>
+        <p>仮想ボードで DCSK の送信回路を1クロックずつ動かします。LED の色の表から Verilog も作れます。</p>
+      </a>
+      <a class="card" href="algo/drill.html" data-group="algo" data-tags="競技プログラミング アルゴリズム スマホ AtCoder 復習 トレース">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 6V2M9 2h6m3 6 2-2m-12 8 3 3 5-6"/></svg>
+          Algo Drill
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>競プロ 5分ドリル</h2>
+        <p>穴埋めや並べ替えを通して、Python や C++ で書く練習をします。間違えた問題は後から復習できます。</p>
+      </a>
+      <a class="card" href="barrel/" data-group="game" data-tags="レトロ アクション 樽 キーボード タッチ">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6h8q4 0 5 6l1 5q0 5-6-1H8q-6 6-6 1l1-5q1-6 5-6ZM6 11h4m-2-2v4m7-1h.1m2.9-2h.1"/></svg>
+          Game
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>タルとハシゴ</h2>
+        <p>転がる樽を飛び越え、ハシゴを登っててっぺんへ。キーボードでもタッチでも遊べるアクションゲーム。</p>
+      </a>
+    </nav>
+    <div id="empty" hidden>
+      <p>条件に合うコンテンツがありません。</p>
+      <button type="button" id="reset">すべて表示する</button>
+    </div>
+  </div>
 </main>
+<script>
+  const root = document.documentElement;
+  const theme = document.querySelector('#theme');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  function showTheme() {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
+    theme.setAttribute('aria-pressed', String(dark));
+    theme.title = dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
+  }
+  theme.addEventListener('click', () => {
+    root.dataset.theme = theme.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+    showTheme();
+    try { localStorage.setItem('lab-theme', root.dataset.theme); } catch {}
+  });
+  systemTheme.addEventListener?.('change', showTheme);
+  showTheme();
+  theme.hidden = false;
 
-<footer>
-  <a href="https://github.com/ishichan0819/ishichan0819.github.io">GitHub</a>
-</footer>
+  const search = document.querySelector('input[type="search"]');
+  const filters = document.querySelectorAll('.filters button');
+  const results = document.querySelector('.results');
+  const empty = document.querySelector('#empty');
+  const normalize = text => text.normalize('NFKC').toLowerCase();
+  const labels = new Map(Array.from(filters, button => [button.value, button.textContent]));
+  const cards = Array.from(document.querySelectorAll('.card'), card => ({
+    card,
+    text: normalize([labels.get(card.dataset.group), card.textContent, card.dataset.tags].join(' '))
+  }));
+  let group = 'all';
+
+  function filterCards() {
+    const query = normalize(search.value).trim();
+    const words = query.split(/\s+/);
+    let count = 0;
+    for (const {card, text} of cards) {
+      const matches = group === 'all' || card.dataset.group === group;
+      card.hidden = !matches || !words.every(word => text.includes(word));
+      if (!card.hidden) count++;
+    }
+    for (const button of filters) {
+      button.setAttribute('aria-pressed', String(button.value === group));
+    }
+    results.hidden = group === 'all' && !query;
+    results.querySelector('[role="status"]').textContent = count + '件 / 全' + cards.length + '件';
+    empty.hidden = count > 0;
+  }
+
+  function resetFilters() {
+    group = 'all';
+    search.value = '';
+    filterCards();
+    search.focus();
+  }
+  for (const button of filters) {
+    button.addEventListener('click', () => {
+      group = button.value;
+      filterCards();
+    });
+  }
+  search.addEventListener('input', filterCards);
+  document.querySelector('#clear').addEventListener('click', resetFilters);
+  document.querySelector('#reset').addEventListener('click', resetFilters);
+  document.querySelector('#total').textContent = cards.length;
+  document.querySelector('.toolbar').hidden = false;
+  window.addEventListener('pageshow', filterCards);
+  filterCards();
+</script>
 </body>
 </html>
