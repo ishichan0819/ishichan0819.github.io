@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>可視光通信 | 技術の実験室</title>
+<meta name="description" content="可視光通信（VLC）の実験ガイド。LED の点滅、スマホの画面とカメラ、色の変調、室内通信、光 OFDM、ESP32 や FPGA の回路を4つのテーマから選べます。">
+<script>
+  try {
+    const saved = localStorage.getItem('lab-theme');
+    if (saved === 'dark' || saved === 'light') document.documentElement.dataset.theme = saved;
+  } catch {}
+</script>
+<style>
+:root {
+  color-scheme:light;
+  --paper:#fff; --bg:#f6f9f8; --ink:#142f2d; --text:#4a615e; --line:#d8e5e0;
+  --mint:#e3f6ed; --accent:#08735d; --blue:#3b56ac; --orange:#a84a0b; --purple:#823c90;
+  --mono:ui-monospace,Consolas,"Liberation Mono",monospace;
+}
+:root[data-theme="dark"],:root.dark {
+  color-scheme:dark;
+  --paper:#192928; --bg:#101b1b; --ink:#e7f6ef; --text:#b6c9c6; --line:#354a47;
+  --mint:#16332d; --accent:#6fdfba; --blue:#a6b8ff; --orange:#ffb86d; --purple:#e4a6ff;
+}
+* {box-sizing:border-box}
+[hidden] {display:none!important}
+body {
+  margin:0; color:var(--ink); background:var(--bg);
+  font:1rem/1.7 system-ui,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+  -webkit-text-size-adjust:100%;
+}
+p,h1,h2,h3 {margin:0}
+a {text-decoration:none;color:inherit}
+button,select {font:inherit;color:inherit;cursor:pointer}
+a:focus-visible,button:focus-visible,select:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.wrap {width:min(1120px,92%);margin:auto}
+header {background:var(--paper);border-bottom:1px solid var(--line)}
+.bar,.intro,.signal,.controls,h2 {display:flex;align-items:center}
+.bar,.intro,.controls {justify-content:space-between}
+.bar {min-height:68px}
+.bar a {font-weight:700;padding:8px 0}
+.bar a:hover {color:var(--accent)}
+#theme {display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--paper)}
+#theme[aria-pressed="false"] .sun,#theme[aria-pressed="true"] .moon {display:none}
+.hero {
+  background:linear-gradient(90deg,var(--mint),transparent),
+    linear-gradient(#34846712 1px,transparent 1px) center/26px 26px,
+    linear-gradient(90deg,#34846712 1px,transparent 1px) center/26px 26px,var(--mint);
+  border-bottom:1px solid var(--line);
+}
+.intro {padding:32px 0;gap:28px}
+h1 {font-size:clamp(2rem,4vw,3rem);line-height:1.35;letter-spacing:.04em}
+.eyebrow {font:700 .8rem var(--mono);color:var(--accent);letter-spacing:.09em;margin-bottom:8px}
+.lead {margin:10px 0 18px;color:var(--text);max-width:28em}
+.start {display:inline-block;padding:10px 18px;background:var(--accent);color:var(--paper);border-radius:10px;font-weight:bold;font-size:.93rem}
+.start:hover {text-decoration:underline}
+.demo {
+  width:min(49%,506px);flex:none;border-radius:18px;padding:19px 24px;
+  background:#133b36;color:#f4fff9;border:1px solid #327066;
+  box-shadow:0 5px 0 #0c2c28;
+}
+.controls {gap:12px;flex-wrap:wrap;font-size:.9rem}
+.controls label {display:flex;align-items:center;gap:8px}
+select {padding:5px 8px;border:1px solid #76a89f;background:#1b5149;color:white;border-radius:8px;font:700 1.1rem var(--mono);min-height:40px}
+select:focus-visible {outline-color:#96f1ce}
+.signal {gap:12px;margin:20px 0 12px}
+.bits {display:flex;justify-content:space-between;flex:1;gap:4px;font:700 1rem var(--mono)}
+.bits span {display:grid;justify-items:center;gap:9px;color:#c4ddd6}
+.bits span::before {content:"";width:clamp(14px,2vw,21px);aspect-ratio:1;border:2px solid #749c94;border-radius:50%;background:#0a2725}
+.bits .on {color:#86f6bb}
+.bits .on::before {background:#71f1ac;border-color:#c0ffdf;box-shadow:0 0 13px #5dffa384}
+.output {display:grid;justify-items:center;font-size:.78rem;color:#c4ddd6}
+output {font:700 1.8rem var(--mono);color:#fff}
+.signal svg {width:9%;color:#85c3af}
+.note {font-size:.8rem;color:#cae4de}
+.map {display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr));padding:30px 0 56px}
+section {--tone:var(--accent);padding:22px 24px 5px;background:var(--paper);border:1px solid var(--line);border-radius:17px}
+section:nth-child(2) {--tone:var(--blue)}
+section:nth-child(3) {--tone:var(--purple)}
+section:nth-child(4) {--tone:var(--orange)}
+h2 {gap:12px;font-size:1.32rem}
+h2 span {color:var(--tone);font:700 1rem var(--mono);border-bottom:3px solid var(--tone);padding-bottom:3px}
+p {color:var(--text)}
+section>p {margin:3px 0 15px;font-size:.92rem}
+.lesson {display:grid;grid-template-columns:42px 1fr 20px;gap:13px;padding:17px 0;border-top:1px solid var(--line)}
+.lesson svg {
+  width:42px;height:42px;padding:8px;fill:none;stroke:var(--tone);stroke-width:1.75;
+  stroke-linecap:round;stroke-linejoin:round;border-radius:12px;
+  background:color-mix(in srgb,var(--tone) 10%,var(--paper));
+}
+h3 {display:inline;font-size:1.05rem;line-height:1.55}
+.tag {display:inline-block;color:var(--tone);font:600 .77rem/1.6 var(--mono);margin-left:.35rem}
+.lesson p {font-size:.91rem;line-height:1.7;margin-top:4px}
+.arrow {font:600 1.25rem var(--mono);color:var(--tone)}
+.lesson:hover h3,.lesson:focus-visible h3 {color:var(--tone);text-decoration:underline;text-underline-offset:4px}
+@media(max-width:860px) {
+  .intro {gap:20px}
+  .demo {padding:16px}
+  .map {grid-template-columns:1fr}
+}
+@media(max-width:710px) {
+  .wrap {width:90%}
+  .bar {min-height:58px}
+  .intro {align-items:stretch;flex-direction:column;padding:22px 0 26px;gap:18px}
+  .lead {margin:7px 0 13px;font-size:.92rem;max-width:none}
+  .demo {width:100%}
+  .controls {font-size:.84rem;gap:6px}
+  .signal {gap:8px;margin:14px 0 10px}
+  .map {padding:22px 0 34px;gap:14px}
+  section {padding:17px 16px 3px}
+  .lesson {grid-template-columns:34px 1fr 16px;gap:9px;padding:14px 0}
+  .lesson svg {width:34px;height:34px;padding:6px;border-radius:9px}
+  h3 {display:block;font-size:1rem}
+  .tag {margin-left:0}
+  .lesson p,section>p {font-size:.875rem}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar wrap">
+    <a href="../">← 技術の実験室</a>
+    <button id="theme" type="button" aria-label="ダークモード" aria-pressed="false" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path class="moon" d="M21 13A9 9 0 0 1 11 3a8 8 0 0 0 10 10Z"/>
+        <g class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></g>
+      </svg>
+    </button>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <div class="intro wrap">
+      <div>
+        <div class="eyebrow" lang="en">VISIBLE LIGHT COMMUNICATION</div>
+        <h1>可視光通信</h1>
+        <p class="lead">LED の明るさや色を変えて、光で情報を送る仕組みです。4つのテーマから、気になる実験を選んでください。</p>
+        <a class="start" href="../visible-light/">最初の実験へ　光で文字を送る →</a>
+      </div>
+      <div class="demo" role="group" aria-label="点滅で1文字を送る例">
+        <div class="controls">
+          <label>送る文字
+            <select id="letter" disabled>
+              <option>A</option><option>B</option><option>C</option>
+              <option>0</option><option>1</option><option>?</option><option>!</option>
+            </select>
+          </label>
+          <span>1 は点灯　0 は消灯</span>
+        </div>
+        <div class="signal">
+          <div class="bits" aria-hidden="true">
+            <span>0</span><span class="on">1</span><span>0</span><span>0</span>
+            <span>0</span><span>0</span><span>0</span><span class="on">1</span>
+          </div>
+          <svg viewBox="0 0 40 20" aria-hidden="true"><path d="M1 10h36m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>
+          <div class="output">受信<output for="letter" aria-label="01000001 を受信して A に復元">A</output></div>
+        </div>
+        <p class="note">左から順に、1つの LED の点滅を表示しています。<br>ASCII のデータ部分 8 ビットだけを使った例です。</p>
+      </div>
+    </div>
+  </div>
+  <div class="map wrap">
+      <section>
+        <h2><span aria-hidden="true">01</span>まず試す</h2>
+        <p>送る文字を決めて、届くところまで見てみよう。</p>
+        <a class="lesson" href="../visible-light/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17v-1c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8v1zM10 21h4M9.5 9l2.5 2.5L14.5 9M12 12v5"/></svg>
+          <div>
+            <h3>光で文字を送る</h3>
+            <span class="tag">OOK</span>
+            <p>LED の点滅と受信波形を見比べます。速さや外光を変えると、どこで読み間違えるでしょうか。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="lesson" href="../screen-camera/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2M10 5h4M2 9v6m20-6v6"/></svg>
+          <div>
+            <h3>スマホ同士で光通信</h3>
+            <span class="tag">画面とカメラ</span>
+            <p>画面の色を別の端末のカメラで読み取ります。1台ならカメラなしでも試せます。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+      <section>
+        <h2><span aria-hidden="true">02</span>色で送る</h2>
+        <p>同じ時間に、もっと多くの情報を送るには？</p>
+        <a class="lesson" href="../csk/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><circle cx="7.5" cy="15.5" r="6"/><circle cx="16.5" cy="15.5" r="6"/></svg>
+          <div>
+            <h3>色で文字を送る</h3>
+            <span class="tag">CSK / DCSK</span>
+            <p>赤・緑・青の強さを変える方法と、点灯する LED の個数を変える方法を比べます。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="lesson" href="../qled-csk/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6m4 4v6m-4 4H9m-4-4V9"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></svg>
+          <div>
+            <h3>4色で色を送る</h3>
+            <span class="tag">QLED CSK</span>
+            <p>3色と4色の信号点を色度図に並べて、色の違いと読み間違いの関係を調べます。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+      <section>
+        <h2><span aria-hidden="true">03</span>届き方と速さ</h2>
+        <p>明るい場所なら、通信もうまくいく？</p>
+        <a class="lesson" href="../indoor-vlc/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-8 10 8M5 9v12h14V9m-7-3v3m-3 2h6l-3-2zM9 15l-1 2m4-2v2m3-2 1 2"/></svg>
+          <div>
+            <h3>部屋じゅうに光を届ける</h3>
+            <span class="tag">室内 VLC</span>
+            <p>天井の照明を動かし、照度と通信品質の地図を比較。人の影や壁の反射の影響を探ります。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="lesson" href="../ofdm/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2m2-5v10m4-14v18m4-15v12m4-9v6m3-4v2"/></svg>
+          <div>
+            <h3>狭い帯域で速く送る</h3>
+            <span class="tag">光 OFDM</span>
+            <p>照明用 LED の限られた帯域を複数の周波数に分けて使い、ビットの配分や誤り率を調べます。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+      <section>
+        <h2><span aria-hidden="true">04</span>回路を作る</h2>
+        <p>実物を配線するか、仮想ボードで動かすか。</p>
+        <a class="lesson" href="../electronics/light-message.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h5v6H6zM15 9h3m-3 3h3m-3 3h3M7 3v2m5-2v2m5-2v2M7 19v2m5-2v2m5-2v2"/></svg>
+          <div>
+            <h3>ESP32 で光通信</h3>
+            <span class="tag">実機・電子工作</span>
+            <p>2台の ESP32 と光センサー（CdS）で文字を送受信。配線図と Arduino スケッチ付きです。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+        <a class="lesson" href="../fpga-dcsk/">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8zM8 3v2m4-2v2m4-2v2M8 19v2m4-2v2m4-2v2m-7-9h6M12 9v6"/></svg>
+          <div>
+            <h3>FPGA で色を送る</h3>
+            <span class="tag">仮想ボード</span>
+            <p>DCSK の送信回路を1クロックずつ動かします。LED の色の表を書き換えて Verilog を生成できます。</p>
+          </div>
+          <span class="arrow" aria-hidden="true">→</span>
+        </a>
+      </section>
+  </div>
+</main>
+<script>
+  const root = document.documentElement;
+  const theme = document.querySelector('#theme');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  function showTheme() {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : systemTheme.matches;
+    root.classList.toggle('dark', dark);
+    theme.setAttribute('aria-pressed', String(dark));
+    theme.title = dark ? 'ライトモードに切り替える' : 'ダークモードに切り替える';
+  }
+  theme.addEventListener('click', () => {
+    root.dataset.theme = theme.getAttribute('aria-pressed') === 'true' ? 'light' : 'dark';
+    showTheme();
+    try { localStorage.setItem('lab-theme', root.dataset.theme); } catch {}
+  });
+  systemTheme.addEventListener?.('change', showTheme);
+  showTheme();
+  theme.hidden = false;
+
+  const letter = document.querySelector('#letter');
+  const leds = document.querySelectorAll('.bits span');
+  const received = document.querySelector('output');
+  function transmit() {
+    const bits = letter.value.charCodeAt(0).toString(2).padStart(8, '0');
+    leds.forEach((led, index) => {
+      led.classList.toggle('on', bits[index] === '1');
+      led.textContent = bits[index];
+    });
+    received.value = String.fromCharCode(parseInt(bits, 2));
+    received.setAttribute('aria-label', bits + ' を受信して ' + received.value + ' に復元');
+  }
+  letter.disabled = false;
+  letter.addEventListener('change', transmit);
+  window.addEventListener('pageshow', transmit);
+  transmit();
+</script>
+</body>
+</html>

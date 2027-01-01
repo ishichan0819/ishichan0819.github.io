@@ -82,13 +82,14 @@ p {margin:0}
 }
 .filters button:hover,#reset:hover {border-color:var(--accent)}
 .filters [aria-pressed="true"],#reset {background:var(--accent);border-color:var(--accent);color:var(--paper)}
-#total {font:600 .82rem var(--mono)}
 .search {position:relative;display:flex;align-items:center;width:260px}
 .search svg {position:absolute;left:14px;color:var(--text);pointer-events:none}
 input {width:100%;min-width:0;border:1px solid var(--line);border-radius:12px;background:var(--paper);padding:8px 14px 8px 42px;line-height:1.6}
 input::placeholder {color:var(--text);font-size:.9rem}
 .results {display:flex;justify-content:space-between;align-items:center;margin:-4px 0 18px;font-size:.9rem;color:var(--text)}
 #clear {color:var(--accent);text-decoration:underline;text-underline-offset:4px;padding:6px 0}
+.guide {display:inline-block;color:var(--accent);font-weight:600;margin:0 0 16px}
+.guide:hover {text-decoration:underline}
 .menu {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
 .card {
   --color:var(--accent);
@@ -240,10 +241,10 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
   <div class="catalog wrap">
     <div class="toolbar" hidden>
       <div class="filters" role="group" aria-label="分野で絞り込む">
-        <button type="button" value="all" aria-pressed="true">すべて <span id="total"></span></button>
+        <button type="button" value="all" aria-pressed="true">すべて</button>
         <button type="button" value="infra" aria-pressed="false">インフラ</button>
         <button type="button" value="hardware" aria-pressed="false">基礎・電子工作</button>
-        <button type="button" value="light" aria-pressed="false">光通信</button>
+        <button type="button" value="light" aria-pressed="false">可視光通信</button>
         <button type="button" value="algo" aria-pressed="false">競プロ</button>
         <button type="button" value="game" aria-pressed="false">ゲーム</button>
       </div>
@@ -256,6 +257,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
       <span role="status"></span>
       <button type="button" id="clear">絞り込みを解除</button>
     </div>
+    <a class="guide" href="vlc/" hidden>可視光通信のガイドで、目的別に選ぶ →</a>
     <nav class="menu" aria-label="コンテンツ一覧">
       <a class="card" href="aws-platform/" data-group="infra" data-tags="クラウド VPC サブネット アカウント リージョン 組織 構成図">
         <div class="topic">
@@ -266,7 +268,16 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>AWS 基盤パズル</h2>
         <p>部品を配置して矢印でつなぎ、AWS の構成図を作る全16問。解答図を読むだけでも学べます。</p>
       </a>
-      <a class="card" href="visible-light/" data-group="light" data-tags="可視光通信 Li-Fi LiFi ビット 復号 障害物">
+      <a class="card collection" href="vlc/" data-group="light">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17v-1c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8v1zM10 21h4M9.5 9l2.5 2.5L14.5 9M12 12v5"/></svg>
+          Visible Light · 8件
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>可視光通信</h2>
+        <p>LED の点滅からスマホ同士の通信、ESP32 の工作まで。目的に合わせて8つの実験から選べます。</p>
+      </a>
+      <a class="card" href="visible-light/" data-group="light" hidden data-tags="VLC 可視光通信 Li-Fi LiFi OOK ビット 復号 障害物">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17v-1c0-3-4-3.5-4-8a7 7 0 0 1 14 0c0 4.5-4 5-4 8v1zM10 21h4M9.5 9l2.5 2.5L14.5 9M12 12v5"/></svg>
           Visible Light
@@ -311,7 +322,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>競プロ アルゴリズム図鑑</h2>
         <p>AtCoder で使う12のアルゴリズムを図で1ステップずつ追えます。C++ と Python の実装例付き。</p>
       </a>
-      <a class="card" href="screen-camera/" data-group="light" data-tags="可視光通信 スマートフォン 携帯 画面 カメラ">
+      <a class="card" href="screen-camera/" data-group="light" hidden data-tags="VLC 可視光通信 スマートフォン 携帯 画面 カメラ">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M11 18h2M10 5h4M2 9v6m20-6v6"/></svg>
           Screen → Camera
@@ -320,7 +331,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>スマホ同士で光通信</h2>
         <p>スマホの画面の色をもう1台のカメラで読み取って文字を送ります。カメラなしで1台でも試せます。</p>
       </a>
-      <a class="card" href="csk/" data-group="light" data-tags="可視光通信 RGB-LED 非線形性 色変調">
+      <a class="card" href="csk/" data-group="light" hidden data-tags="VLC 可視光通信 RGB-LED 非線形性 色変調">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><circle cx="7.5" cy="15.5" r="6"/><circle cx="16.5" cy="15.5" r="6"/></svg>
           CSK / DCSK
@@ -329,7 +340,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>色で文字を送る</h2>
         <p>RGB の色で送る CSK と、点灯する LED の数で色を作る DCSK を比べ、信号点のずれを観察します。</p>
       </a>
-      <a class="card" href="qled-csk/" data-group="light" data-tags="可視光通信 LED IEEE 802.15.7 色度図 TLED">
+      <a class="card" href="qled-csk/" data-group="light" hidden data-tags="VLC 可視光通信 LED IEEE 802.15.7 色度図 TLED">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h6m4 4v6m-4 4H9m-4-4V9"/><circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/></svg>
           QLED CSK
@@ -338,7 +349,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>4色で色を送る</h2>
         <p>3色の CSK にもう1色加えると何が変わる？ 色度図と信号点の距離、誤り率を見比べます。</p>
       </a>
-      <a class="card" href="indoor-vlc/" data-group="light" data-tags="可視光通信 室内 照度 反射 ハンドオーバー">
+      <a class="card" href="indoor-vlc/" data-group="light" hidden data-tags="VLC 可視光通信 室内 照度 反射 ハンドオーバー">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10l10-8 10 8M5 9v12h14V9m-7-3v3m-3 2h6l-3-2zM9 15l-1 2m4-2v2m3-2 1 2"/></svg>
           Indoor VLC
@@ -347,7 +358,7 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>部屋じゅうに光を届ける</h2>
         <p>天井の LED 照明を動かして、光の強さと SNR の地図を観察。人の影や壁の反射の影響も試せます。</p>
       </a>
-      <a class="card" href="ofdm/" data-group="light" data-tags="可視光通信 光OFDM OOK アイパターン DCO-OFDM ACO-OFDM BER エルミート対称">
+      <a class="card" href="ofdm/" data-group="light" hidden data-tags="VLC 可視光通信 光OFDM OOK アイパターン DCO-OFDM ACO-OFDM BER エルミート対称">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h2m2-5v10m4-14v18m4-15v12m4-9v6m3-4v2"/></svg>
           Optical OFDM
@@ -356,7 +367,16 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
         <h2>狭い帯域で速く送る</h2>
         <p>照明用 LED の限られた帯域で高速に送る光 OFDM。ビットの割り当てを変え、誤り率を比べます。</p>
       </a>
-      <a class="card" href="fpga-dcsk/" data-group="light" data-tags="可視光通信 電子工作 Zybo Eclypse Z7 LFSR 分周 乱数">
+      <a class="card" href="electronics/light-message.html" data-group="light" hidden data-tags="VLC 可視光通信 光通信 電子工作 OOK 配線図 ブレッドボード Arduino Freenove">
+        <div class="topic">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h5v6H6zM15 9h3m-3 3h3m-3 3h3M7 3v2m5-2v2m5-2v2M7 19v2m5-2v2m5-2v2"/></svg>
+          ESP32 · LED / CdS
+          <svg class="arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </div>
+        <h2>ESP32 で光通信</h2>
+        <p>2台の ESP32 を使い、片方の LED の点滅をもう片方の光センサー（CdS）で文字に戻します。</p>
+      </a>
+      <a class="card" href="fpga-dcsk/" data-group="light" hidden data-tags="VLC 可視光通信 電子工作 Zybo Eclypse Z7 LFSR 分周 乱数">
         <div class="topic">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 8h8v8H8zM8 3v2m4-2v2m4-2v2M8 19v2m4-2v2m4-2v2m-7-9h6M12 9v6"/></svg>
           FPGA DCSK
@@ -412,9 +432,11 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
   const filters = document.querySelectorAll('.filters button');
   const results = document.querySelector('.results');
   const empty = document.querySelector('#empty');
+  const collection = document.querySelector('.collection');
+  const guide = document.querySelector('.guide');
   const normalize = text => text.normalize('NFKC').toLowerCase();
   const labels = new Map(Array.from(filters, button => [button.value, button.textContent]));
-  const cards = Array.from(document.querySelectorAll('.card'), card => ({
+  const cards = Array.from(document.querySelectorAll('.card[data-tags]'), card => ({
     card,
     text: normalize([labels.get(card.dataset.group), card.textContent, card.dataset.tags].join(' '))
   }));
@@ -423,16 +445,21 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
   function filterCards() {
     const query = normalize(search.value).trim();
     const words = query.split(/\s+/);
+    // Keep the collection compact on the home screen. Search indexes each experiment.
+    const overview = group === 'all' && !query;
+    collection.hidden = !overview;
+    guide.hidden = group !== 'light';
     let count = 0;
     for (const {card, text} of cards) {
       const matches = group === 'all' || card.dataset.group === group;
-      card.hidden = !matches || !words.every(word => text.includes(word));
+      const grouped = overview && card.dataset.group === 'light';
+      card.hidden = grouped || !matches || !words.every(word => text.includes(word));
       if (!card.hidden) count++;
     }
     for (const button of filters) {
       button.setAttribute('aria-pressed', String(button.value === group));
     }
-    results.hidden = group === 'all' && !query;
+    results.hidden = overview;
     results.querySelector('[role="status"]').textContent = count + '件 / 全' + cards.length + '件';
     empty.hidden = count > 0;
   }
@@ -452,7 +479,6 @@ h2 {font-size:1.28rem;line-height:1.45;margin:16px 0 7px;letter-spacing:.01em}
   search.addEventListener('input', filterCards);
   document.querySelector('#clear').addEventListener('click', resetFilters);
   document.querySelector('#reset').addEventListener('click', resetFilters);
-  document.querySelector('#total').textContent = cards.length;
   document.querySelector('.toolbar').hidden = false;
   window.addEventListener('pageshow', filterCards);
   filterCards();
